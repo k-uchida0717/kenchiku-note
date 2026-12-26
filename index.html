@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>建築思想ノート</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a0b0d"><meta name="apple-mobile-web-app-title" content="建築思想ノート">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap">
+<style id="gs">
+*{box-sizing:border-box}html{background:#0a0b0d}body{margin:0;background:#0a0b0d;color:#f1f2f4;font:17px/1.7 "IBM Plex Sans JP","Hiragino Sans","Yu Gothic UI",sans-serif}
+#gate{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:28px max(24px,env(safe-area-inset-left))}
+#gate form{width:100%;max-width:340px}#gate svg{width:92px;display:block;margin:0 0 26px}
+#gate h1{font-size:28px;line-height:1.3;margin:0 0 30px;font-weight:700}
+#gate label{display:block;font-size:15px;color:#a9afb8;margin:0 0 8px}
+#gate input[type=password],#gate input[type=text]{width:100%;font:inherit;font-size:18px;color:#fff;background:#15171a;border:1px solid #6d737c;border-radius:4px;padding:13px 14px;min-height:50px}
+#gate .ck{display:flex;gap:10px;align-items:center;color:#d5d8dd;margin:14px 0 24px;min-height:44px}#gate .ck input{width:20px;height:20px;accent-color:#d5d8dd}
+#gate button{width:100%;min-height:52px;font:inherit;font-weight:700;color:#0a0b0d;background:linear-gradient(100deg,#c9cdd3,#fff 45%,#aeb3bb);border:0;border-radius:4px;cursor:pointer}
+#gate input#pin{font:600 38px/1 "Barlow Condensed",sans-serif;letter-spacing:.55em;text-indent:.55em;text-align:center;min-height:74px;-webkit-text-security:disc}#gate button.tx{background:none;color:#d5d8dd;font-weight:400;text-decoration:underline;text-underline-offset:5px;margin-top:10px}#gate [hidden]{display:none}
+#gate button:disabled{opacity:.6}#gate :focus-visible{outline:2px solid #fff;outline-offset:3px}
+#gm{min-height:54px;margin:14px 0 0;color:#f3c1c8;font-size:16px}#user{position:absolute;left:-9999px}
+</style></head><body>
+<main id="gate"><form id="gf" hidden>
+<svg viewBox="0 0 92 70" aria-hidden="true"><defs><linearGradient id="g1" x2="1" y2="1"><stop stop-color="#f4f5f7"/><stop offset=".5" stop-color="#8e949d"/><stop offset="1" stop-color="#4a5058"/></linearGradient></defs><path fill="url(#g1)" d="M2 22 46 2l44 20v4H2zM10 31h7v32h-7zM26 31h7v32h-7zM42 31h7v32h-7zM58 31h7v32h-7zM74 31h7v32h-7zM4 65h84v4H4z"/></svg>
+<h1>建築思想ノート</h1>
+<input id="user" type="text" name="username" autocomplete="username" value="note" tabindex="-1" aria-hidden="true">
+<label for="pw">長いパスワード</label><input id="pw" name="password" type="password" autocomplete="current-password" required>
+<label class="ck"><input id="keepkey" type="checkbox" checked>次からは数字4桁で開く</label>
+<button id="go">開く</button></form>
+<form id="pf" hidden autocomplete="off"><h1>建築思想ノート</h1><label for="pin" id="pl">数字4桁</label>
+<input id="pin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-describedby="gm">
+<button type="button" class="tx" id="fg">4桁を忘れた</button><button type="button" class="tx" id="sk" hidden>今は決めずに開く</button></form><p id="gm" role="status">読み込んでいます</p></main>
+<script>
+{
+const $=i=>document.getElementById(i),say=t=>$('gm').textContent=t,b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),te=new TextEncoder,DB='kenchiku-key';
+// 端末に残すのは、4桁と端末の鍵で二重に包んだものだけ。パスワードも4桁も残さない
+const idb=(m,f)=>new Promise((ok,ng)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>ng(r.error);r.onsuccess=()=>{const t=r.result.transaction('k',m),q=f(t.objectStore('k'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onerror=()=>ng(t.error)}});
+const dec=(k,u)=>crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12));
+let v,box;
+async function get(n){const r=await fetch(n,{cache:'no-cache'});if(!r.ok)throw Error(n);return r}
+async function open(k){const z=await dec(k,box),t=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text(),p=JSON.parse(t);
+window.NOTE_WEB={built:p.built,lock(){location.reload()},async forget(){try{await idb('readwrite',s=>s.delete('key'))}catch(e){}location.reload()}};
+$('gs').textContent=p.css;document.body.innerHTML=p.body;const s=document.createElement('script');s.textContent=p.js;document.body.append(s)}
+async function unlock(pw){const base=await crypto.subtle.importKey('raw',te.encode(pw.normalize('NFKC').trim()),'PBKDF2',false,['deriveKey']),
+kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(v.salt),iterations:v.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+return new Uint8Array(await dec(kek,b64(v.wrap)))}
+const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+// 4桁：端末の外へ取り出せない鍵と、4桁から作る鍵の二重で包む。まちがい5回で消える
+const MAX=5,rnd=n=>crypto.getRandomValues(new Uint8Array(n)),enc=async(k,d)=>{const iv=rnd(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,d)),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o};
+const pinKey=async(pin,salt)=>crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:300000,hash:'SHA-256'},await crypto.subtle.importKey('raw',te.encode(pin),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+async function setPin(pin,raw){const dev=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']),salt=rnd(16);
+const blob=await enc(dev,await enc(await pinKey(pin,salt),raw));await idb('readwrite',s=>s.put({dev,salt,blob,tries:0},'key'));navigator.storage?.persist?.()}
+const show=id=>{for(const x of['gf','pf'])$(x).hidden=x!==id;say('');$(id==='gf'?'pw':'pin').focus()};
+let rec=null,mode='',first='',raw=null,busy=false;
+function pinView(m,t){mode=m;$('pl').textContent=m==='open'?'数字4桁':m==='set'?'この端末で使う、数字4桁を決めてください':'確かめのため、もう一度入れてください';$('fg').hidden=m!=='open';$('sk').hidden=m!=='set';$('pin').value='';show('pf');if(t)say(t)}
+const toPw=t=>{show('gf');if(t)say(t)};
+async function start(r){try{await open(await imp(r));return true}catch(e){return false}}
+async function onPin(){const p=$('pin').value;if(busy||!/^\d{4}$/.test(p))return;busy=true;$('pin').disabled=true;const free=()=>{busy=false;$('pin').disabled=false;$('pin').value='';$('pin').focus()};
+if(mode==='open'){
+rec.tries++;try{await idb('readwrite',s=>s.put(rec,'key'))}catch(e){free();say('この端末の鍵を読めません。長いパスワードで開いてください。');return}
+say('開いています');let r=null;try{r=new Uint8Array(await dec(await pinKey(p,rec.salt),new Uint8Array(await dec(rec.dev,rec.blob))))}catch(e){}
+if(r){rec.tries=0;try{await idb('readwrite',s=>s.put(rec,'key'))}catch(e){}
+if(!await start(r)){free();toPw('パスワードが変わっています。新しい長いパスワードを入れてください。')}return}
+free();if(rec.tries>=MAX){await idb('readwrite',s=>s.delete('key')).catch(()=>{});rec=null;toPw('5回まちがえたので、4桁では開けなくなりました。長いパスワードを入れてください。勉強の記録は残っています。')}
+else say(`数字が違います。あと${MAX-rec.tries}回まちがえると、長いパスワードが必要になります。`)}
+else if(mode==='set'){free();if(/^(\d)\1{3}$/.test(p)||'01234567890'.includes(p)||'09876543210'.includes(p)){say('同じ数字や、並んだ数字は避けてください。');return}first=p;pinView('again')}
+else{free();if(p!==first){pinView('set','2回の数字が違いました。もう一度決めてください。');return}say('開いています');let ok=true;try{await setPin(p,raw)}catch(e){ok=false}await start(raw);if(!ok)alert('この端末には4桁を残せませんでした。次も長いパスワードで開いてください。')}}
+(async()=>{
+if(!window.crypto?.subtle||!window.DecompressionStream){say('このブラウザでは開けません。iPhoneの場合は、iOSを新しくしてください。');return}
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{[v,box]=await Promise.all([get('vault.json').then(r=>r.json()),get('note.bin').then(r=>r.arrayBuffer()).then(b=>new Uint8Array(b))])}catch(e){say('読み込めませんでした。通信を確かめて、開き直してください。');return}
+$('pf').addEventListener('submit',e=>{e.preventDefault();if($('pin').value.length<4)say('数字を4つ入れてください。');onPin()});
+$('pin').addEventListener('input',()=>{$('pin').value=$('pin').value.normalize('NFKC').replace(/\D/g,'').slice(0,4);onPin()});
+$('fg').addEventListener('click',()=>toPw('長いパスワードで開くと、4桁を決め直せます。'));
+$('sk').addEventListener('click',()=>start(raw));
+$('gf').addEventListener('submit',async e=>{e.preventDefault();const b=$('go'),f=()=>{b.disabled=false;b.textContent='開く'};b.disabled=true;b.textContent='確かめています';say('');
+try{raw=await unlock($('pw').value)}catch(_){await new Promise(r=>setTimeout(r,600));f();say('パスワードが違います。大文字と小文字を確かめてください。');$('pw').select();return}
+$('pw').value='';f();if($('keepkey').checked)pinView('set');else if(!await start(raw))say('ノートを開けませんでした。ページを開き直してください。')});
+try{rec=await idb('readonly',s=>s.get('key'))}catch(e){}
+if(rec?.blob&&rec.tries<MAX)pinView('open');else show('gf')
+})();
+// 30分以上離れていたら、もう一度4桁から
+let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&window.NOTE_WEB&&Date.now()-away>18e5)location.reload()})
+}
+</script></body></html>
